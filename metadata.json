@@ -1,0 +1,6 @@
+{
+  "name": "AIRTIMEFLIP",
+  "description": "Modern fintech earning platform for verified social tasks, instant referral rewards, and seamless airtime & wallet payouts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

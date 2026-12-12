@@ -1,0 +1,389 @@
+{
+  "entities": {
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private user account profile, preferences, and wallet balances.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "fr", "yo", "ig", "ha", "pid"],
+          "maxLength": 10
+        },
+        "referralCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9]+$"
+        },
+        "referredBy": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "totalBalance": {
+          "type": "number"
+        },
+        "availableBalance": {
+          "type": "number"
+        },
+        "totalEarnings": {
+          "type": "number"
+        },
+        "referralEarnings": {
+          "type": "number"
+        },
+        "totalReferrals": {
+          "type": "number"
+        },
+        "completedTasksCount": {
+          "type": "number"
+        },
+        "pendingTasksCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "email",
+        "country",
+        "language",
+        "referralCode",
+        "referredBy",
+        "totalBalance",
+        "availableBalance",
+        "totalEarnings",
+        "referralEarnings",
+        "totalReferrals",
+        "completedTasksCount",
+        "pendingTasksCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Non-PII public profile used for referral lookup and leaderboard rankings.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "referralCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9]+$"
+        },
+        "referralCount": {
+          "type": "number"
+        },
+        "totalEarnings": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "country",
+        "referralCode",
+        "referralCount",
+        "totalEarnings",
+        "updatedAt"
+      ]
+    },
+    "TaskSubmission": {
+      "title": "TaskSubmission",
+      "description": "User social media task submission and verification status.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "taskId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["tiktok", "instagram", "facebook", "x", "telegram", "whatsapp"],
+          "maxLength": 20
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "handleSubmitted": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "rewardAmount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "completed"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "taskId",
+        "platform",
+        "title",
+        "handleSubmitted",
+        "rewardAmount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Deposit, withdrawal, task reward, and referral reward financial ledger entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["deposit", "withdrawal", "task_reward", "referral_reward"],
+          "maxLength": 32
+        },
+        "amount": {
+          "type": "number"
+        },
+        "method": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "pending"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "type",
+        "amount",
+        "method",
+        "destination",
+        "reference",
+        "status",
+        "createdAt"
+      ]
+    },
+    "Referral": {
+      "title": "Referral",
+      "description": "Verified referral link event between referrer and referred user.",
+      "type": "object",
+      "properties": {
+        "referrerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referredUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referredName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "rewardAmount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["verified"],
+          "maxLength": 20
+        },
+        "credited": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "referrerUid",
+        "referredUid",
+        "referredName",
+        "rewardAmount",
+        "status",
+        "credited",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User account notification for earnings, referrals, and wallet events.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 280
+        },
+        "category": {
+          "type": "string",
+          "enum": ["earning", "referral", "transaction", "system"],
+          "maxLength": 24
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "message",
+        "category",
+        "read",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserPrivate"
+      },
+      "description": "Private user account and wallet document owned by userId."
+    },
+    "/publicProfiles/{userId}": {
+      "schema": {
+        "$ref": "#/entities/PublicProfile"
+      },
+      "description": "Public non-PII leaderboard and referral code lookup document."
+    },
+    "/taskSubmissions/{submissionId}": {
+      "schema": {
+        "$ref": "#/entities/TaskSubmission"
+      },
+      "description": "User social task submissions tracked by deterministic submissionId."
+    },
+    "/transactions/{txId}": {
+      "schema": {
+        "$ref": "#/entities/Transaction"
+      },
+      "description": "Immutable financial transaction records for deposits, withdrawals, and rewards."
+    },
+    "/referrals/{referralId}": {
+      "schema": {
+        "$ref": "#/entities/Referral"
+      },
+      "description": "Referral attribution records keyed by referred user UID."
+    },
+    "/notifications/{notifId}": {
+      "schema": {
+        "$ref": "#/entities/Notification"
+      },
+      "description": "User notification feed."
+    }
+  }
+}

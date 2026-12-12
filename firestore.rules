@@ -1,0 +1,298 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll([
+        'uid', 'name', 'email', 'country', 'language', 'referralCode', 'referredBy',
+        'totalBalance', 'availableBalance', 'totalEarnings', 'referralEarnings',
+        'totalReferrals', 'completedTasksCount', 'pendingTasksCount', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'name', 'email', 'country', 'language', 'referralCode', 'referredBy',
+        'totalBalance', 'availableBalance', 'totalEarnings', 'referralEarnings',
+        'totalReferrals', 'completedTasksCount', 'pendingTasksCount', 'createdAt', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
+      && data.name is string && data.name.size() >= 2 && data.name.size() <= 64
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+      && data.country is string && data.country.size() >= 2 && data.country.size() <= 64
+      && data.language is string && data.language in ['en', 'fr', 'yo', 'ig', 'ha', 'pid']
+      && data.referralCode is string && data.referralCode.size() >= 6 && data.referralCode.size() <= 20 && data.referralCode.matches('^[A-Z0-9]+$')
+      && data.referredBy is string && data.referredBy.size() <= 20
+      && data.totalBalance is number && data.totalBalance >= 0 && data.totalBalance <= 100000000
+      && data.availableBalance is number && data.availableBalance >= 0 && data.availableBalance <= 100000000
+      && data.totalEarnings is number && data.totalEarnings >= 0 && data.totalEarnings <= 100000000
+      && data.referralEarnings is number && data.referralEarnings >= 0 && data.referralEarnings <= 100000000
+      && data.totalReferrals is number && data.totalReferrals >= 0 && data.totalReferrals <= 1000000
+      && data.completedTasksCount is number && data.completedTasksCount >= 0 && data.completedTasksCount <= 100000
+      && data.pendingTasksCount is number && data.pendingTasksCount >= 0 && data.pendingTasksCount <= 100000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'country', 'referralCode', 'referralCount', 'totalEarnings', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'country', 'referralCode', 'referralCount', 'totalEarnings', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
+      && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 64
+      && data.country is string && data.country.size() >= 2 && data.country.size() <= 64
+      && data.referralCode is string && data.referralCode.size() >= 6 && data.referralCode.size() <= 20 && data.referralCode.matches('^[A-Z0-9]+$')
+      && data.referralCount is number && data.referralCount >= 0 && data.referralCount <= 1000000
+      && data.totalEarnings is number && data.totalEarnings >= 0 && data.totalEarnings <= 100000000
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidTaskSubmission(data) {
+      return data.keys().hasAll([
+        'userId', 'taskId', 'platform', 'title', 'handleSubmitted', 'rewardAmount', 'status', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'taskId', 'platform', 'title', 'handleSubmitted', 'rewardAmount', 'status', 'createdAt', 'updatedAt'
+      ])
+      && data.userId is string && data.userId == request.auth.uid && isValidId(data.userId)
+      && data.taskId is string && data.taskId.size() >= 2 && data.taskId.size() <= 64 && isValidId(data.taskId)
+      && data.platform is string && data.platform in ['tiktok', 'instagram', 'facebook', 'x', 'telegram', 'whatsapp']
+      && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+      && data.handleSubmitted is string && data.handleSubmitted.size() >= 2 && data.handleSubmitted.size() <= 80
+      && data.rewardAmount is number && data.rewardAmount >= 100 && data.rewardAmount <= 5000
+      && data.status is string && data.status in ['pending', 'completed']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+        'userId', 'type', 'amount', 'method', 'destination', 'reference', 'status', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'type', 'amount', 'method', 'destination', 'reference', 'status', 'createdAt'
+      ])
+      && data.userId is string && data.userId == request.auth.uid && isValidId(data.userId)
+      && data.type is string && data.type in ['deposit', 'withdrawal', 'task_reward', 'referral_reward']
+      && data.amount is number && data.amount > 0 && data.amount <= 10000000
+      && data.method is string && data.method.size() >= 2 && data.method.size() <= 64
+      && data.destination is string && data.destination.size() >= 2 && data.destination.size() <= 100
+      && data.reference is string && data.reference.size() >= 4 && data.reference.size() <= 40
+      && data.status is string && data.status in ['completed', 'pending']
+      && data.createdAt is timestamp;
+    }
+
+    function isValidReferral(data) {
+      return data.keys().hasAll([
+        'referrerUid', 'referredUid', 'referredName', 'rewardAmount', 'status', 'credited', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'referrerUid', 'referredUid', 'referredName', 'rewardAmount', 'status', 'credited', 'createdAt', 'updatedAt'
+      ])
+      && data.referrerUid is string && isValidId(data.referrerUid)
+      && data.referredUid is string && isValidId(data.referredUid)
+      && data.referredName is string && data.referredName.size() >= 2 && data.referredName.size() <= 64
+      && data.rewardAmount is number && data.rewardAmount == 500
+      && data.status is string && data.status == 'verified'
+      && data.credited is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+        'userId', 'title', 'message', 'category', 'read', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'title', 'message', 'category', 'read', 'createdAt', 'updatedAt'
+      ])
+      && data.userId is string && data.userId == request.auth.uid && isValidId(data.userId)
+      && data.title is string && data.title.size() >= 2 && data.title.size() <= 100
+      && data.message is string && data.message.size() >= 2 && data.message.size() <= 280
+      && data.category is string && data.category in ['earning', 'referral', 'transaction', 'system']
+      && data.read is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // 1. Private user profiles (owner-only)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserPrivate(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().totalBalance == 0
+        && incoming().availableBalance == 0
+        && incoming().totalEarnings == 0
+        && incoming().referralEarnings == 0
+        && incoming().totalReferrals == 0
+        && incoming().completedTasksCount == 0
+        && incoming().pendingTasksCount == 0;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserPrivate(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().referralCode == existing().referralCode
+        && incoming().referredBy == existing().referredBy
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Edit Profile Preferences
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'country', 'language', 'updatedAt']) ||
+          // Action: Wallet / Task / Referral Balance Sync
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'totalBalance', 'availableBalance', 'totalEarnings', 'referralEarnings',
+            'totalReferrals', 'completedTasksCount', 'pendingTasksCount', 'updatedAt'
+          ])
+        );
+      allow delete: if false;
+    }
+
+    // 2. Public profiles for leaderboard & referral code lookup (non-PII)
+    match /publicProfiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidPublicProfile(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().referralCount == 0
+        && incoming().totalEarnings == 0;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidPublicProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().referralCode == existing().referralCode
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'country', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['referralCount', 'totalEarnings', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    // 3. Social media task submissions
+    match /taskSubmissions/{submissionId} {
+      allow get: if isSignedIn() && isValidId(submissionId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(submissionId)
+        && isValidTaskSubmission(incoming())
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(submissionId)
+        && existing().userId == request.auth.uid
+        && existing().status == 'pending'
+        && isValidTaskSubmission(incoming())
+        && incoming().userId == existing().userId
+        && incoming().taskId == existing().taskId
+        && incoming().platform == existing().platform
+        && incoming().rewardAmount == existing().rewardAmount
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().status == 'completed'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 4. Financial transactions (deposits, withdrawals, rewards)
+    match /transactions/{txId} {
+      allow get: if isSignedIn() && isValidId(txId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(txId)
+        && isValidTransaction(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // 5. Referrals (created by referred user, credited by referrer)
+    match /referrals/{referralId} {
+      allow get: if isSignedIn() && isValidId(referralId)
+        && (existing().referrerUid == request.auth.uid || existing().referredUid == request.auth.uid);
+      allow list: if isSignedIn()
+        && (resource.data.referrerUid == request.auth.uid || resource.data.referredUid == request.auth.uid);
+      allow create: if isSignedIn()
+        && isValidId(referralId)
+        && referralId == request.auth.uid
+        && isValidReferral(incoming())
+        && incoming().referredUid == request.auth.uid
+        && incoming().referrerUid != request.auth.uid
+        && incoming().credited == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/publicProfiles/$(incoming().referrerUid));
+      allow update: if isSignedIn()
+        && isValidId(referralId)
+        && existing().referrerUid == request.auth.uid
+        && existing().credited == false
+        && isValidReferral(incoming())
+        && incoming().referrerUid == existing().referrerUid
+        && incoming().referredUid == existing().referredUid
+        && incoming().referredName == existing().referredName
+        && incoming().rewardAmount == existing().rewardAmount
+        && incoming().status == existing().status
+        && incoming().createdAt == existing().createdAt
+        && incoming().credited == true
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['credited', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 6. Notifications
+    match /notifications/{notifId} {
+      allow get: if isSignedIn() && isValidId(notifId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(notifId)
+        && isValidNotification(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(notifId)
+        && existing().userId == request.auth.uid
+        && isValidNotification(incoming())
+        && incoming().userId == existing().userId
+        && incoming().title == existing().title
+        && incoming().message == existing().message
+        && incoming().category == existing().category
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}
